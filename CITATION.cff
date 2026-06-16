@@ -1,0 +1,81 @@
+cff-version: 1.2.0
+message: "If you use CodeEvo in teaching or research, please cite it as below."
+title: "CodeEvo: a self-validating evolution-simulation playground"
+abstract: >-
+  CodeEvo is an educational evolutionary-biology playground. It pairs
+  individual-based (agent) simulations of natural selection, sexual reproduction,
+  and multi-species ecosystems with the field's canonical analytic models
+  (Wright-Fisher, Lotka-Volterra, replicator dynamics / ESS, and the
+  Bateson-Dobzhansky-Muller speciation model). The analytic models validate
+  themselves against closed-form theory at runtime, and a pytest suite checks
+  that the simulations reproduce textbook predictions. Every mechanism is mapped
+  to OpenStax Biology 2e and to the primary literature.
+type: software
+authors:
+  - given-names: Hazel
+    family-names: Granados
+keywords:
+  - evolution
+  - population genetics
+  - Wright-Fisher
+  - Lotka-Volterra
+  - replicator dynamics
+  - evolutionarily stable strategy
+  - speciation
+  - agent-based model
+  - science education
+license: MIT
+repository-code: "https://github.com/hazel-granados/evolution-simulation"
+date-released: "2026-06-16"
+references:
+  - type: book
+    title: "Biology 2e"
+    authors:
+      - family-names: Clark
+        given-names: "Mary Ann"
+      - family-names: Douglas
+        given-names: Matthew
+      - family-names: Choi
+        given-names: Jung
+    publisher:
+      name: "OpenStax, Rice University"
+    year: 2018
+    isbn: "978-1-947172-51-7"
+  - type: article
+    title: "On the probability of fixation of mutant genes in a population"
+    authors:
+      - family-names: Kimura
+        given-names: Motoo
+    journal: Genetics
+    volume: 47
+    issue: 6
+    start: 713
+    end: 719
+    year: 1962
+    doi: "10.1093/genetics/47.6.713"
+  - type: article
+    title: "Evolution in Mendelian populations"
+    authors:
+      - family-names: Wright
+        given-names: Sewall
+    journal: Genetics
+    volume: 16
+    issue: 2
+    start: 97
+    end: 159
+    year: 1931
+    doi: "10.1093/genetics/16.2.97"
+  - type: article
+    title: "The logic of animal conflict"
+    authors:
+      - family-names: "Maynard Smith"
+        given-names: John
+      - family-names: Price
+        given-names: "George R."
+    journal: Nature
+    volume: 246
+    issue: 5427
+    start: 15
+    end: 18
+    year: 1973
+    doi: "10.1038/246015a0"

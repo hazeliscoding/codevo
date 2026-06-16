@@ -1,0 +1,16 @@
+# CodeEvo runtime dependencies.
+# Install with:  python -m pip install -r requirements.txt
+#
+# Core (required for every program):
+numpy>=1.23
+matplotlib>=3.6
+
+# Recording the ecosystem sim (optional):
+#   Pillow ships with matplotlib and is used for GIF export.
+pillow>=9.0
+#   MP4 export is optional and only used if these are present.
+imageio>=2.25
+imageio-ffmpeg>=0.4
+
+# Testing (optional; see tests/ and CONTRIBUTING.md):
+#   pytest>=7.0
