@@ -89,10 +89,13 @@ maths) to the console before it draws:
 
 | Run | Model | What it proves | _Biology 2e_ |
 |---|---|---|---|
-| `python wright_fisher.py` | **Wright–Fisher** | the canonical population-genetics model — drift + selection + mutation on allele frequencies; reproduces Hardy–Weinberg, neutral fixation = p₀, heterozygosity decay `(1−1/2N)ᵗ`, and Kimura's selection formula | §19.1–19.2 |
+| `python wright_fisher.py` | **Wright–Fisher** | the canonical population-genetics model — drift + selection + mutation on allele frequencies; reproduces Hardy–Weinberg, neutral fixation = p₀, heterozygosity decay `(1−1/2N)ᵗ`, Kimura's selection formula, and **mutation–selection balance with dominance** (`q̂=u/s` additive, `√(u/s)` recessive) | §19.1–19.2 |
+| `python coalescent.py` | **The coalescent** | Wright–Fisher run **backward in time** — a sample's genealogy; validates `E[T_MRCA]=2(1−1/n)`, tree length `2·H₍ₙ₋₁₎`, and Watterson's segregating sites. The analytic twin of the family-tree tracker | §19.1–19.2 |
+| `python quant_genetics.py` | **Breeder's equation** | quantitative (polygenic) traits — selection response **`R = h²S`**, selection intensity, and a zero-heritability control where selection on noise does nothing | §19.3, §12–13 |
+| `python mullers_ratchet.py` | **Muller's ratchet** | why **sex** exists — asexual deleterious-mutation load ratchets upward (Haigh's `n₀=N·e^(−U/s)`) while recombination holds the line | §18.1, §19.2 |
 | `python lotka_volterra.py` | **Lotka–Volterra** | predator–prey cycles (with a conserved orbit) and competition → coexistence vs. **competitive exclusion** — the analytic twin of the ecosystem sim | §45.4, §45.6 |
 | `python replicator_game.py` | **Replicator dynamics / ESS** | evolutionary game theory — convergence to the **evolutionarily stable strategy** (hawk–dove x\*=V/C), defection in the Prisoner's Dilemma, bistability in the Stag Hunt | §19.3 |
-| `python speciation.py` | **Allopatric speciation (BDM)** | the gap the sims skip — one species **splits into two** when a barrier stops gene flow, and gene flow prevents it | §18.2 |
+| `python speciation.py` | **Allopatric speciation (BDM)** | the gap the sims skip — one species **splits into two** when a barrier stops gene flow; gene flow prevents it, and **secondary contact** shows selection (s>m) holding divergence | §18.2 |
 
 These are where "is the model right?" gets a rigorous answer: the simulation and the theorem
 agree, on screen and in the console.
@@ -126,16 +129,19 @@ without a display). No GUI required — `tests/conftest.py` forces matplotlib's 
 
 ```bash
 python -m pip install pytest      # or: pip install -e ".[test]"
-python -m pytest                  # 22 tests, ~8 s
+python -m pytest                  # 35 tests, ~12 s
 ```
 
 | Suite | Asserts |
 |---|---|
-| `test_wright_fisher.py` | neutral fixation = p₀ · heterozygosity decay · Kimura selection · HW limit |
+| `test_wright_fisher.py` | neutral fixation = p₀ · heterozygosity decay · Kimura selection · HW limit · mutation–selection balance & dominance |
+| `test_coalescent.py` | E[T_MRCA]=2(1−1/n) · tree length 2·H₍ₙ₋₁₎ · Watterson segregating sites |
+| `test_quant_genetics.py` | breeder's equation R/S = h² · zero-heritability control · selection intensity |
+| `test_mullers_ratchet.py` | Haigh equilibrium n₀=N·e^(−U/s) · ratchet clicks upward · sex resists |
 | `test_lotka_volterra.py` | conserved orbit · coexistence equilibrium · competitive exclusion |
 | `test_replicator_game.py` | Hawk–Dove ESS · PD defection · Stag-Hunt bistability |
-| `test_speciation.py` | barrier → isolation · gene flow → no speciation · drift-only divergence |
-| `test_agent_models_smoke.py` | the visual sims step headless and keep their invariants |
+| `test_speciation.py` | barrier → isolation · gene flow → none · drift-only divergence · secondary contact |
+| `test_agent_models_smoke.py` | the visual sims step headless, keep their invariants, report realized h² |
 
 **3. The study guide is a manual test plan too.** Each "🔬 Try it" section is a falsifiable
 prediction you reproduce in the app (e.g. *mutation off → traits plateau*).
@@ -147,10 +153,13 @@ prediction you reproduce in the app (e.g. *mutation off → traits plateau*).
 | `evolution.py` | Simplest model — discrete-generation genetic algorithm. |
 | `evolution_realistic.py` | Continuous-time agent model — sexual reproduction, aging, climate. |
 | `evolution_ecosystem.py` | Flagship — two species, predators, extinctions, lineage, toggles, recording. |
-| `wright_fisher.py` | Canonical population genetics — drift/selection/mutation on allele frequencies, self-validated. |
+| `wright_fisher.py` | Canonical population genetics — drift/selection/mutation, mutation–selection balance & dominance, self-validated. |
+| `coalescent.py` | Genealogy backward in time — T_MRCA, tree length, segregating sites (Kingman/Watterson). |
+| `quant_genetics.py` | Quantitative genetics — the breeder's equation R = h²S on polygenic traits. |
+| `mullers_ratchet.py` | The evolution of sex — asexual mutation load ratchets up while recombination resists. |
 | `lotka_volterra.py` | Canonical ecology — predator–prey & competition equations (coexistence vs. exclusion). |
 | `replicator_game.py` | Evolutionary game theory — replicator dynamics & the ESS (hawk–dove, PD, stag hunt). |
-| `speciation.py` | Allopatric speciation (BDM incompatibilities) — one species splitting into two. |
+| `speciation.py` | Allopatric speciation (BDM) — splitting, gene flow, and secondary contact. |
 | `docs/SCIENTIFIC_BASIS.md` | Every mechanism mapped to _Biology 2e_, plus the scientific method & limits. |
 | `docs/REFERENCES.md` · `REFERENCES.bib` | Primary-literature bibliography; which paper backs which model. |
 | `docs/study-guide/` | Course-style biology notes, each paired with an in-app experiment. |

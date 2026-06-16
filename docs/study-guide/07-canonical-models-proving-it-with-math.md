@@ -55,6 +55,37 @@ selection fixation probability (Kimura 1962):
 
 $$P_\text{fix} = \frac{1 - e^{-4Nsp_0}}{1 - e^{-4Ns}}.$$
 
+It also validates **mutation–selection balance** — a deleterious allele fed by mutation settles
+at $\hat q = u/s$ (additive), but a **recessive** one hides from selection in heterozygotes and
+reaches $\hat q = \sqrt{u/s}$, far higher (Haldane 1927).
+
+### The coalescent — genealogy backward in time · `coalescent.py`
+
+Wright–Fisher run **in reverse**: take a sample of $n$ gene copies alive today and trace their
+lines up the page until they meet at a single common ancestor — the analytic twin of the
+ecosystem's family-tree tracker. While $k$ lines remain, the wait to the next merger is
+exponential with rate $\binom{k}{2}$ (Kingman 1982). **Validated against** $E[T_\text{MRCA}] =
+2(1-\tfrac1n)$ (the root *saturates* as you add samples), total tree length $2H_{n-1}$ (it keeps
+growing like $\ln n$), and Watterson's segregating-sites count $E[S]=\theta H_{n-1}$.
+
+### The breeder's equation — selection on polygenic traits · `quant_genetics.py`
+
+Most real traits are **quantitative**: many loci plus environmental noise. Select the top
+fraction of a population and the mean shifts by the **breeder's equation** $R = h^2 S$ — you
+only pass on the *heritable* part of the edge you select for. **Validated against** $R/S = h^2$
+across heritabilities and selection intensities, and a **zero-heritability control** where
+hammering on a trait that is pure environmental noise produces *no* response at all
+(Lush 1937; Falconer & Mackay 1996).
+
+### Muller's ratchet — why sex exists · `mullers_ratchet.py`
+
+Deleterious mutations only ever *add*. In an **asexual** lineage the least-mutated class, once
+lost to drift, can never be rebuilt — so the minimum load ratchets irreversibly upward and mean
+fitness slides (Muller 1964; Felsenstein 1974). **Sex escapes it**: recombination reassembles
+clean genomes. **Validated against** Haigh's equilibrium clean-class size $n_0 = N\,e^{-U/s}$,
+the monotone upward staircase of the asexual minimum load, and the sexual population holding
+steady at $U/s$.
+
 ### Lotka–Volterra — predator–prey & competition · `lotka_volterra.py`
 
 The analytic twin of the **ecosystem** sim. Two classic systems:

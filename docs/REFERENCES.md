@@ -25,6 +25,10 @@ of these lives in [`REFERENCES.bib`](../REFERENCES.bib).
 | `replicator_game.py` | ESS / animal conflict | [Maynard Smith & Price 1973](#MSP1973); [Maynard Smith 1982](#MS1982) |
 | `replicator_game.py` | Replicator dynamics | [Hofbauer & Sigmund 1998](#HS1998); [Nowak 2006](#N2006) |
 | `speciation.py` | Bateson–Dobzhansky–Muller incompatibilities | [Bateson 1909](#B1909); [Dobzhansky 1937](#D1937); [Muller 1942](#M1942); [Coyne & Orr 2004](#CO2004) |
+| `coalescent.py` | The coalescent; segregating sites | [Kingman 1982](#King1982); [Watterson 1975](#Watt1975); [Wakeley 2009](#Wak2009) |
+| `quant_genetics.py` | Breeder's equation R = h²S | [Lush 1937](#Lush1937); [Falconer & Mackay 1996](#FM1996); [Lande & Arnold 1983](#LA1983) |
+| `mullers_ratchet.py` | Muller's ratchet / evolution of sex | [Muller 1964](#Mu1964); [Felsenstein 1974](#Fel1974); [Haigh 1978](#Hai1978) |
+| `wright_fisher.py` (extras) | Mutation–selection balance & dominance | [Haldane 1927](#Hal1927); [Crow & Kimura 1970](#CK1970) |
 | `evolution.py` | Natural selection (Darwin's argument) | [Darwin 1859](#Da1859); [Fisher 1930](#F1930) |
 | `evolution_realistic.py` | Quantitative genetics & life history | [Falconer & Mackay 1996](#FM1996); [Stearns 1992](#S1992) |
 | `evolution_ecosystem.py` | Multi-species / individual-based ecology | [Gotelli 2008](#G2008); [Grimm et al. 2006](#Gr2006) |
@@ -51,6 +55,24 @@ of these lives in [`REFERENCES.bib`](../REFERENCES.bib).
 - <a id="D1937"></a>**Dobzhansky, T.** (1937). *Genetics and the Origin of Species.* Columbia University Press, New York.
 - <a id="M1942"></a>**Muller, H. J.** (1942). Isolating mechanisms, evolution, and temperature. *Biological Symposia* **6**, 71–125.
 - <a id="CO2004"></a>**Coyne, J. A. & Orr, H. A.** (2004). *Speciation.* Sinauer Associates, Sunderland, MA.
+
+### The coalescent
+- <a id="King1982"></a>**Kingman, J. F. C.** (1982). The coalescent. *Stochastic Processes and their Applications* **13**(3), 235–248. DOI: [10.1016/0304-4149(82)90011-4](https://doi.org/10.1016/0304-4149(82)90011-4)
+- <a id="Watt1975"></a>**Watterson, G. A.** (1975). On the number of segregating sites in genetical models without recombination. *Theoretical Population Biology* **7**(2), 256–276. DOI: [10.1016/0040-5809(75)90020-9](https://doi.org/10.1016/0040-5809(75)90020-9)
+- <a id="Wak2009"></a>**Wakeley, J.** (2009). *Coalescent Theory: An Introduction.* Roberts & Company.
+
+### The evolution of sex (Muller's ratchet)
+- <a id="Mu1964"></a>**Muller, H. J.** (1964). The relation of recombination to mutational advance. *Mutation Research* **1**(1), 2–9. DOI: [10.1016/0027-5107(64)90047-8](https://doi.org/10.1016/0027-5107(64)90047-8)
+- <a id="Fel1974"></a>**Felsenstein, J.** (1974). The evolutionary advantage of recombination. *Genetics* **78**(2), 737–756. DOI: [10.1093/genetics/78.2.737](https://doi.org/10.1093/genetics/78.2.737)
+- <a id="Hai1978"></a>**Haigh, J.** (1978). The accumulation of deleterious genes in a population — Muller's Ratchet. *Theoretical Population Biology* **14**(2), 251–267. DOI: [10.1016/0040-5809(78)90027-8](https://doi.org/10.1016/0040-5809(78)90027-8)
+
+### Quantitative genetics (the breeder's equation)
+- <a id="Lush1937"></a>**Lush, J. L.** (1937). *Animal Breeding Plans.* Iowa State College Press.
+- <a id="LA1983"></a>**Lande, R. & Arnold, S. J.** (1983). The measurement of selection on correlated characters. *Evolution* **37**(6), 1210–1226. DOI: [10.1111/j.1558-5646.1983.tb00236.x](https://doi.org/10.1111/j.1558-5646.1983.tb00236.x)
+
+### Mutation–selection balance & dominance
+- <a id="Hal1927"></a>**Haldane, J. B. S.** (1927). A mathematical theory of natural and artificial selection, Part V. *Math. Proc. Camb. Phil. Soc.* **23**(7), 838–844. DOI: [10.1017/S0305004100015644](https://doi.org/10.1017/S0305004100015644)
+- <a id="CK1970"></a>**Crow, J. F. & Kimura, M.** (1970). *An Introduction to Population Genetics Theory.* Harper & Row.
 
 ### Evolutionary game theory
 - <a id="MSP1973"></a>**Maynard Smith, J. & Price, G. R.** (1973). The logic of animal conflict. *Nature* **246**(5427), 15–18. DOI: [10.1038/246015a0](https://doi.org/10.1038/246015a0)

@@ -94,6 +94,8 @@ REPRO_FRAC     = 0.62      # must hold at least this fraction of e_max to breed
 # --- genetics ---
 MUT            = 0.06      # mutation strength (fractional std-dev per allele)
 TRAIT_BOUNDS   = {"speed": (0.2, 6.0), "sense": (2.0, 45.0), "size": (0.3, 4.0)}
+HERIT_WINDOW   = 4000      # parent-offspring pairs kept for the realized-h^2 estimate
+HERIT_MIN_PAIRS = 200      # minimum pairs before reporting realized heritability
 
 SEED = 12
 rng = np.random.default_rng(SEED)
@@ -132,6 +134,13 @@ class Sim:
         # History (sampled each step).
         self.h_t, self.h_pop, self.h_food = [], [], []
         self.h_speed, self.h_sense, self.h_size, self.h_temp = [], [], [], []
+        # Realized-heritability instrumentation: a rolling buffer of
+        # (mid-parent, offspring) body-SIZE phenotypes. The slope of offspring on
+        # mid-parent is the narrow-sense heritability h^2 (Galton's regression;
+        # Falconer & Mackay 1996). Compare with quant_genetics.py, where h^2 is
+        # set explicitly via an environmental-variance term.
+        self._mp_size, self._off_size = [], []   # parent-offspring pairs
+        self.h_h2 = []                            # realized h^2 over time
 
     # --- expressed (phenotype) traits = mean of the two alleles ---
     @property
@@ -300,6 +309,18 @@ class Sim:
         c_sz_a = inherit(self.sz_a, self.sz_b, moms, lo_z, hi_z)
         c_sz_b = inherit(self.sz_a, self.sz_b, dads, lo_z, hi_z)
 
+        # Record (mid-parent, offspring) SIZE phenotypes for the realized-h^2
+        # regression. Mid-parent = average of the two parents' expressed size;
+        # offspring = average of its two inherited size alleles.
+        mom_size = 0.5 * (self.sz_a[moms] + self.sz_b[moms])
+        dad_size = 0.5 * (self.sz_a[dads] + self.sz_b[dads])
+        self._mp_size.extend(0.5 * (mom_size + dad_size))
+        self._off_size.extend(0.5 * (c_sz_a + c_sz_b))
+        # Keep only the most recent pairs (a moving window).
+        if len(self._mp_size) > HERIT_WINDOW:
+            self._mp_size = self._mp_size[-HERIT_WINDOW:]
+            self._off_size = self._off_size[-HERIT_WINDOW:]
+
         # Parents pay the energetic cost of reproduction.
         self.energy[moms] -= (REPRO_E_FEM + E_START)
         self.energy[dads] -= REPRO_E_MAL
@@ -318,6 +339,20 @@ class Sim:
         self.age = np.concatenate([self.age, np.zeros(k)])
         self.sex = np.concatenate([self.sex, rng.integers(0, 2, k)])
         self.births += k
+
+    def realized_heritability(self):
+        """Narrow-sense heritability h^2 estimated as the slope of the
+        offspring-on-mid-parent regression over the recent breeding window.
+        Returns np.nan until enough variable pairs have accumulated."""
+        if len(self._mp_size) < HERIT_MIN_PAIRS:
+            return np.nan
+        mp = np.asarray(self._mp_size)
+        off = np.asarray(self._off_size)
+        var_mp = np.var(mp)
+        if var_mp < 1e-9:
+            return np.nan
+        # slope = Cov(mid-parent, offspring) / Var(mid-parent) = h^2
+        return float(np.cov(mp, off, bias=True)[0, 1] / var_mp)
 
     def _keep(self, mask):
         for name in ("sp_a", "sp_b", "se_a", "se_b", "sz_a", "sz_b",
@@ -339,6 +374,7 @@ class Sim:
             self.h_speed.append(np.nan)
             self.h_sense.append(np.nan)
             self.h_size.append(np.nan)
+        self.h_h2.append(self.realized_heritability())
 
 
 # ----------------------------------------------------------------------
@@ -440,10 +476,12 @@ def draw():
         ax_hist.legend(fontsize=7)
 
     if len(size):
+        h2 = sim.realized_heritability()
+        h2_str = f"{h2:4.2f}" if h2 == h2 else " -- "   # NaN check
         txt = (f"LIVE NUMBERS   t {sim.t:>5}   pop {len(sim.pos):>3}   "
                f"food {len(sim.food):>3}   births {sim.births}  deaths {sim.deaths}\n"
                f"  speed mean {sim.speed.mean():5.2f}   sense mean {sim.sense.mean():5.2f}   "
-               f"size mean {size.mean():5.2f}\n"
+               f"size mean {size.mean():5.2f}   realized h²(size) {h2_str}\n"
                f"  females {int((sim.sex==FEMALE).sum()):>3}   males {int((sim.sex==MALE).sum()):>3}   "
                f"mean age {sim.age.mean():5.1f}   max age {sim.age.max():5.0f}")
         stats_text.set_text(txt)

@@ -159,6 +159,45 @@ def kimura_fixation_prob(N, s, p0):
     return (1.0 - np.exp(-4.0 * N * s * p0)) / (1.0 - np.exp(-4.0 * N * s))
 
 
+# --- Mutation-selection balance & dominance (deterministic, infinite-N) -------
+# These describe the equilibrium frequency of a DELETERIOUS allele maintained by
+# recurrent mutation against selection. They are deterministic predictions
+# (Haldane 1927; Crow & Kimura 1970), so we validate them by iterating the
+# infinite-population recursion to equilibrium -- no drift involved.
+
+def selection_then_mutation_diploid(q, s, h, u):
+    """One generation for a deleterious allele a at frequency q under diploid
+    selection with dominance h, plus one-way mutation A->a at rate u.
+    Genotype fitnesses: w_AA=1, w_Aa=1-h*s, w_aa=1-s."""
+    p = 1.0 - q
+    w_Aa, w_aa = 1.0 - h * s, 1.0 - s
+    wbar = p * p + 2.0 * p * q * w_Aa + q * q * w_aa
+    q_sel = (p * q * w_Aa + q * q * w_aa) / wbar     # freq of a after selection
+    q_mut = q_sel + u * (1.0 - q_sel)                # mutation A->a
+    return min(max(q_mut, 0.0), 1.0)
+
+
+def iterate_to_equilibrium(step, x0, tol=1e-13, max_iter=2_000_000):
+    """Iterate x <- step(x) until it stops moving; return the fixed point."""
+    x = x0
+    for _ in range(max_iter):
+        x2 = step(x)
+        if abs(x2 - x) < tol:
+            return x2
+        x = x2
+    return x
+
+
+def ms_balance_genic(u, s):
+    """Equilibrium deleterious-allele frequency, genic/additive: q_hat = u/s."""
+    return u / s
+
+
+def ms_balance_recessive(u, s):
+    """Equilibrium frequency of a fully RECESSIVE deleterious allele: sqrt(u/s)."""
+    return np.sqrt(u / s)
+
+
 def classify(freqs):
     """Given freqs (T+1, R), classify the FINAL state of each replicate."""
     final = freqs[-1, :]
@@ -243,6 +282,47 @@ def run_validation():
           f"{'yes' if frac_fixed3 > p0_3 else 'NO'}")
     print(f"    tolerance |obs - Kimura| < {tol3}  ->  diff = {abs(frac_fixed3 - p_kimura):.4f}")
     print(f"    RESULT: {'PASS' if pass3 else 'FAIL'}")
+
+    # --- Test 4: mutation-selection balance (genic) -------------------------
+    # A deleterious allele a (A has fitness 1+s, so selection ~s against a) fed
+    # by one-way mutation A->a at rate u settles at q_hat = u/s. This is the
+    # leading-order (small-s) result; the exact fixed point of this recursion is
+    # (u/s)(1+s), so we keep s small enough that the O(s) correction is < 1%.
+    u4, s4 = 1e-4, 0.01
+    p_eq = iterate_to_equilibrium(lambda p: float(selection_then_mutation(p, s4, u4, 0.0)),
+                                  0.999)
+    q_eq = 1.0 - p_eq
+    q_pred4 = ms_balance_genic(u4, s4)
+    pass4 = abs(q_eq - q_pred4) / q_pred4 < 0.03
+    all_pass &= pass4
+    print()
+    print("[4] MUTATION-SELECTION BALANCE, genic  (theory: q_hat = u/s)")
+    print(f"    params: s={s4}, u={u4} (v=0)")
+    print(f"    predicted q_hat = u/s = {q_pred4:.5f}   observed = {q_eq:.5f}")
+    print(f"    RESULT: {'PASS' if pass4 else 'FAIL'}")
+
+    # --- Test 5: dominance changes the balance ------------------------------
+    # Diploid selection w_AA=1, w_Aa=1-h*s, w_aa=1-s. A recessive deleterious
+    # allele (h=0) hides in heterozygotes -> q_hat = sqrt(u/s), far higher than
+    # the additive case (h=0.5 -> q_hat ~ u/(h*s) = 2u/s).
+    u5, s5 = 1e-4, 0.02
+    q_rec = iterate_to_equilibrium(lambda q: selection_then_mutation_diploid(q, s5, 0.0, u5),
+                                   0.01)
+    q_add = iterate_to_equilibrium(lambda q: selection_then_mutation_diploid(q, s5, 0.5, u5),
+                                   0.01)
+    pred_rec = ms_balance_recessive(u5, s5)            # sqrt(u/s)
+    pred_add = u5 / (0.5 * s5)                          # u/(h s)
+    pass5 = (abs(q_rec - pred_rec) / pred_rec < 0.05 and
+             abs(q_add - pred_add) / pred_add < 0.05 and q_rec > 5.0 * q_add)
+    all_pass &= pass5
+    print()
+    print("[5] DOMINANCE & MUTATION-SELECTION BALANCE  (recessive hides from selection)")
+    print(f"    params: s={s5}, u={u5}")
+    print(f"    recessive (h=0): predicted sqrt(u/s)={pred_rec:.5f}  observed={q_rec:.5f}")
+    print(f"    additive  (h=0.5): predicted u/(h*s)={pred_add:.5f}  observed={q_add:.5f}")
+    print(f"    recessive allele >5x commoner than additive?  "
+          f"{'yes' if q_rec > 5.0 * q_add else 'NO'}")
+    print(f"    RESULT: {'PASS' if pass5 else 'FAIL'}")
 
     print()
     print("-" * 70)

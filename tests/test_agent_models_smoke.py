@@ -45,6 +45,11 @@ def test_evolution_realistic_advances_time_and_stays_finite():
     if n > 0:
         assert np.all(np.isfinite(r.sim.speed))
         assert np.all(np.isfinite(r.sim.size))
+    # Realized-heritability instrumentation: with no environmental variance the
+    # size trait is highly heritable, so the offspring~mid-parent slope is high.
+    h2 = r.sim.realized_heritability()
+    if h2 == h2:  # not NaN (enough breeding pairs accumulated)
+        assert 0.5 < h2 < 1.2
 
 
 def test_evolution_ecosystem_runs_and_keeps_lineage_invariants():

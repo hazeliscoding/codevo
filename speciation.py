@@ -106,6 +106,7 @@ Ne = 60           # individuals per deme (finite -> genetic drift acts)
 MU = 0.002        # per-locus, per-generation mutation rate (0 <-> 1 flips)
 M_BARRIER = 0.0   # migration fraction WITH a full geographic barrier (no gene flow)
 M_GENEFLOW = 0.20 # migration fraction in the GENE-FLOW scenario (demes keep mixing)
+M_SECONDARY = 0.03 # weak gene flow after SECONDARY CONTACT (s > m: selection holds)
 SEL = 0.10        # divergent-selection strength: A favored toward 0, B toward 1
 DELTA = 0.06      # BDM severity: fitness cost factor per incompatible locus-pair
 T = 600           # number of generations to simulate
@@ -162,15 +163,15 @@ def fitness(genomes, optimum):
     return 1.0 + SEL * frac
 
 
-def reproduce(deme, optimum, rng):
+def reproduce(deme, optimum, rng, mu=MU):
     """Make the next generation of Ne individuals.
 
     Sexual reproduction with free recombination: each offspring picks two
     parents (weighted by fitness = selection) and inherits each locus
     independently from one parent or the other. Choosing Ne offspring from
     Ne parents with replacement is exactly the finite-population (Wright-Fisher
-    style) sampling that produces genetic DRIFT.
-    """
+    style) sampling that produces genetic DRIFT. `mu` is the per-locus mutation
+    rate (passed through so a 'no mutation' scenario is genuinely mu = 0)."""
     n = deme.g.shape[0]
     w = fitness(deme.g, optimum)
     p = w / w.sum()
@@ -181,9 +182,10 @@ def reproduce(deme, optimum, rng):
     take_mom = rng.random((Ne, L)) < 0.5
     kids = np.where(take_mom, deme.g[mom], deme.g[dad]).astype(np.int8)
 
-    # Mutation: flip each allele with probability MU.
-    flip = rng.random((Ne, L)) < MU
-    kids ^= flip.astype(np.int8)
+    # Mutation: flip each allele with probability mu.
+    if mu > 0.0:
+        flip = rng.random((Ne, L)) < mu
+        kids ^= flip.astype(np.int8)
 
     deme.g = kids
     return deme
@@ -216,45 +218,63 @@ def divergence(demeA, demeB):
 
 
 def n_fixed_differences(demeA, demeB):
-    """Count loci that are (nearly) FIXED for opposite alleles in the two demes.
-
-    A locus counts as a fixed difference when one deme is essentially all-0 and
-    the other essentially all-1. These are the differences a hybrid is forced
-    to combine, so they drive BDM incompatibilities.
-    """
+    """Count loci that are TRULY fixed for opposite alleles: one deme exactly
+    all-0 and the other exactly all-1. Reported for the narrative (the count of
+    hard, completed differences); the isolation calculation below uses the
+    threshold-free expected measure instead."""
     fa, fb = demeA.freq, demeB.freq
-    diff = (np.abs(fa - fb) > 0.9)   # opposite near-fixation
+    diff = ((fa == 0.0) & (fb == 1.0)) | ((fa == 1.0) & (fb == 0.0))
     return int(diff.sum())
+
+
+def per_locus_divergence(demeA, demeB):
+    """Per-locus BETWEEN-deme differentiation d_i = |freq_A - freq_B|, in [0, 1].
+
+    This is the right threshold-free weight for a 'difference a hybrid must
+    combine': it is 0 when the demes match (even if both are polymorphic) and
+    rises to 1 only at a true opposite-fixation. (Using the chance two random
+    gametes differ would instead count within-deme heterozygosity, scoring
+    identical demes as different -- a bug we avoid here.)"""
+    return np.abs(demeA.freq - demeB.freq)
 
 
 def reproductive_isolation(demeA, demeB):
     """Reproductive isolation I via the BDM (snowball) model, in [0, 1].
 
-    The expected number of incompatible locus-PAIRS in an A x B hybrid grows
-    combinatorially with the number of fixed differences k:
-        incompatible_pairs = C(k, 2) = k*(k-1)/2
-    Hybrid viability is the multiplicative survival across those incompatible
-    pairs:
-        hybrid_fitness = (1 - DELTA) ** incompatible_pairs
-    Reproductive isolation is the complement:
-        I = 1 - hybrid_fitness
-    I rises toward 1 as the demes accumulate fixed differences.
+    Rather than thresholding each locus as 'fixed or not' (an arbitrary 0.9
+    cutoff), we weight each locus by its between-deme differentiation
+    d_i = |freq_A - freq_B| and take the EXPECTED number of incompatible
+    locus-PAIRS,
+        E[pairs] = sum_{i<j} d_i d_j = ( (sum_i d_i)^2 - sum_i d_i^2 ) / 2,
+    the threshold-free analog of C(k, 2). Hybrid viability is multiplicative
+    across those incompatible pairs and isolation is its complement:
+        hybrid_fitness = (1 - DELTA) ** E[pairs];   I = 1 - hybrid_fitness.
+    I is 0 for identical demes and rises smoothly toward 1 as they diverge.
     """
-    k = n_fixed_differences(demeA, demeB)
-    pairs = k * (k - 1) / 2.0
-    hybrid_fitness = (1.0 - DELTA) ** pairs
-    return 1.0 - hybrid_fitness, k
+    d = per_locus_divergence(demeA, demeB)
+    s1 = d.sum()
+    s2 = np.square(d).sum()
+    expected_pairs = max(0.0, (s1 * s1 - s2) / 2.0)
+    hybrid_fitness = (1.0 - DELTA) ** expected_pairs
+    return 1.0 - hybrid_fitness, n_fixed_differences(demeA, demeB)
 
 
 # ----------------------------------------------------------------------
 # Running a full scenario
 # ----------------------------------------------------------------------
-def run_scenario(m, sel_on, mu, seed, label):
+def run_scenario(m, sel_on, mu, seed, label, contact_gen=None, m_after=0.0):
     """Run one allopatric scenario for T generations.
 
     Both demes are seeded from the SAME founder genomes (one ancestral
     population) so any later divergence is caused only by the dynamics, not by
     different starting points.
+
+    `contact_gen` enables a SECONDARY-CONTACT scenario: migration is `m` until
+    generation `contact_gen`, then `m_after` afterwards. With m=0 before contact
+    and m_after>0, an isolated pair of demes diverges behind a barrier and then
+    meets again -- and ongoing divergent selection (s > m) resists the gene flow
+    that would otherwise homogenize them (migration-selection balance, the
+    substrate for reinforcement).
 
     Returns a dict of time series and the completion generation (or None).
     """
@@ -288,14 +308,18 @@ def run_scenario(m, sel_on, mu, seed, label):
         if t == T:
             break
 
+        # Secondary contact: migration switches from m to m_after at contact_gen.
+        m_eff = m if (contact_gen is None or t < contact_gen) else m_after
+
         # One generation: reproduce within each deme, then exchange migrants.
-        reproduce(demeA, optA, local_rng)
-        reproduce(demeB, optB, local_rng)
-        migrate(demeA, demeB, m, local_rng)
+        reproduce(demeA, optA, local_rng, mu)
+        reproduce(demeB, optB, local_rng, mu)
+        migrate(demeA, demeB, m_eff, local_rng)
 
     return {
         "label": label,
         "m": m,
+        "contact_gen": contact_gen,
         "gens": np.array(gens),
         "D": np.array(D_hist),
         "I": np.array(I_hist),
@@ -309,8 +333,12 @@ def run_scenario(m, sel_on, mu, seed, label):
 # ----------------------------------------------------------------------
 # Self-validation
 # ----------------------------------------------------------------------
-def validate(barrier, geneflow, drift_only):
-    """Print a VALIDATION block and return overall pass/fail."""
+def validate(barrier, geneflow, drift_only, secondary=None):
+    """Print a VALIDATION block and return overall pass/fail.
+
+    If `secondary` (a secondary-contact scenario) is supplied, an extra check
+    verifies that prior divergence plus ongoing selection retains far more
+    isolation than continuous gene flow ever allows."""
     line = "=" * 70
     print(line)
     print("VALIDATION  -  allopatric speciation vs gene flow")
@@ -357,7 +385,26 @@ def validate(barrier, geneflow, drift_only):
     print("    --> {}: finite Ne drift alone still drives the demes apart".format(
         "PASS" if p3 else "FAIL"))
 
-    overall = p1 and p2 and p3
+    # (4) SECONDARY CONTACT: diverge behind a barrier, then meet under weak gene
+    #     flow. Ongoing divergent selection (s > m) keeps the demes apart, so far
+    #     more isolation survives than continuous gene flow ever permits. (This is
+    #     migration-selection balance -- the substrate for reinforcement, not yet
+    #     the evolution of assortative mating itself.)
+    p4 = True
+    if secondary is not None:
+        cg = secondary["contact_gen"]
+        i_pre = secondary["I"][cg]          # isolation built up behind the barrier
+        i_end = secondary["I"][-1]          # isolation surviving after contact
+        p4 = i_pre > 0.9 and i_end > geneflow["I"][-1] + 0.3 and i_end > 0.3
+        print("\n[4] SECONDARY CONTACT (barrier to gen {:d}, then m = {:.2f}, selection ON)"
+              .format(cg, M_SECONDARY))
+        print("    isolation built behind barrier   = {:.3f}".format(i_pre))
+        print("    isolation surviving contact      = {:.3f}".format(i_end))
+        print("    vs continuous gene flow          = {:.3f}".format(geneflow["I"][-1]))
+        print("    --> {}: selection (s>m) holds divergence that gene flow alone would erase"
+              .format("PASS" if p4 else "FAIL"))
+
+    overall = p1 and p2 and p3 and p4
     print("\n" + line)
     print("OVERALL: {}".format("ALL CHECKS PASS" if overall else "SOME CHECKS FAILED"))
     print(line + "\n")
@@ -480,8 +527,13 @@ def main():
     # Scenario 3 (sanity): barrier, no mutation, no selection -> drift only.
     drift_only = run_scenario(m=M_BARRIER, sel_on=False, mu=0.0, seed=SEED,
                               label="drift only")
+    # Scenario 4: secondary contact -- diverge behind a barrier, then meet again
+    # under weak gene flow; ongoing divergent selection (s > m) holds the line.
+    secondary = run_scenario(m=0.0, sel_on=True, mu=MU, seed=SEED,
+                             label="secondary contact",
+                             contact_gen=T // 2, m_after=M_SECONDARY)
 
-    ok = validate(barrier, geneflow, drift_only)
+    ok = validate(barrier, geneflow, drift_only, secondary)
 
     fig = make_figure(barrier, geneflow)
     return ok, fig
